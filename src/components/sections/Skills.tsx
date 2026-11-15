@@ -1,6 +1,10 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SectionHeading } from '../common/SectionHeading';
 import { Terminal, Cpu, Layout, Smartphone, Wrench, Link2, Sparkles } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface TechNode {
   name: string;
@@ -11,6 +15,8 @@ interface TechNode {
 }
 
 export const Skills: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('Programming Languages');
   const [activeNode, setActiveNode] = useState<TechNode | null>(null);
   const [cardGlares, setCardGlares] = useState<{ [key: string]: { x: number; y: number; opacity: number } }>({});
@@ -85,8 +91,27 @@ export const Skills: React.FC = () => {
     }));
   };
 
+  // Staggered card entrance on scroll + category change animation
+  useEffect(() => {
+    if (!gridRef.current) return;
+    const cards = gridRef.current.querySelectorAll('.skill-card');
+    if (cards.length === 0) return;
+    gsap.fromTo(
+      cards,
+      { y: 40, opacity: 0, scale: 0.95 },
+      {
+        y: 0,
+        opacity: 1,
+        scale: 1,
+        stagger: 0.06,
+        duration: 0.5,
+        ease: 'power3.out',
+      }
+    );
+  }, [selectedCategory]);
+
   return (
-    <section id="skills" className="py-24 md:py-36 px-6 md:px-12 max-w-7xl mx-auto border-t border-[#222227]/60">
+    <section id="skills" ref={sectionRef} className="py-24 md:py-36 px-6 md:px-12 max-w-7xl mx-auto border-t border-white/5">
       <SectionHeading
         index="02"
         tagline="Interactive Technology Ecosystem"
@@ -141,7 +166,7 @@ export const Skills: React.FC = () => {
       </div>
 
       {/* Active Hub Technologies Matrix with 3D Tilt & Specular Light */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+      <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {currentNodes.map((node) => {
           const isActive = activeNode?.name === node.name;
           const glare = cardGlares[node.name] || { x: 0, y: 0, opacity: 0 };
@@ -153,7 +178,7 @@ export const Skills: React.FC = () => {
               onMouseMove={(e) => handleCardMouseMove(e, node.name)}
               onMouseLeave={(e) => handleCardMouseLeave(e, node.name)}
               onClick={() => setActiveNode(isActive ? null : node)}
-              className={`relative overflow-hidden p-6 rounded-2xl border transition-all duration-200 flex flex-col justify-between cursor-pointer active:scale-[0.98] will-change-transform ${
+              className={`skill-card relative overflow-hidden p-6 rounded-2xl border transition-all duration-200 flex flex-col justify-between cursor-pointer active:scale-[0.98] will-change-transform ${
                 isActive
                   ? 'bg-[#1a1a24] border-amber-400/60 shadow-[0_0_30px_rgba(228,168,83,0.15)]'
                   : 'bg-[#111114] border-[#222227] hover:border-[#3f3f46] hover:bg-[#141418]'

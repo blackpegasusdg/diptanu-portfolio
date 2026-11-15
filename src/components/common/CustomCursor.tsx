@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 
 export const CustomCursor: React.FC = () => {
   const cursorDotRef = useRef<HTMLDivElement>(null);
@@ -14,8 +14,16 @@ export const CustomCursor: React.FC = () => {
       return;
     }
 
+    // Hide default cursor
+    document.body.style.cursor = 'none';
+    document.querySelectorAll('a, button, [data-cursor]').forEach((el) => {
+      (el as HTMLElement).style.cursor = 'none';
+    });
+
     let mouseX = 0;
     let mouseY = 0;
+    let dotX = 0;
+    let dotY = 0;
     let ringX = 0;
     let ringY = 0;
     let targetX = 0;
@@ -26,10 +34,6 @@ export const CustomCursor: React.FC = () => {
       mouseX = e.clientX;
       mouseY = e.clientY;
       if (!isVisible) setIsVisible(true);
-
-      if (cursorDotRef.current) {
-        cursorDotRef.current.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
-      }
     };
 
     const onMouseDown = () => setIsClicking(true);
@@ -60,7 +64,7 @@ export const CustomCursor: React.FC = () => {
     };
 
     const render = () => {
-      // If hovering magnetic element, pull cursor slightly towards center
+      // If hovering magnetic element, pull ring towards center
       const magneticTarget = document.querySelector(':hover[data-cursor="magnetic"]') as HTMLElement | null;
       if (magneticTarget) {
         const rect = magneticTarget.getBoundingClientRect();
@@ -73,10 +77,17 @@ export const CustomCursor: React.FC = () => {
         targetY = mouseY;
       }
 
-      // Smooth dampening lerp
-      ringX += (targetX - ringX) * 0.18;
-      ringY += (targetY - ringY) * 0.18;
+      // Dot follows mouse with fast lerp
+      dotX += (mouseX - dotX) * 0.35;
+      dotY += (mouseY - dotY) * 0.35;
 
+      // Ring follows with slower lerp for trailing effect
+      ringX += (targetX - ringX) * 0.12;
+      ringY += (targetY - ringY) * 0.12;
+
+      if (cursorDotRef.current) {
+        cursorDotRef.current.style.transform = `translate3d(${dotX}px, ${dotY}px, 0)`;
+      }
       if (cursorRingRef.current) {
         cursorRingRef.current.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
       }
@@ -88,52 +99,63 @@ export const CustomCursor: React.FC = () => {
       setIsVisible(false);
     };
 
+    const onMouseEnter = () => {
+      setIsVisible(true);
+    };
+
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mouseover', onMouseOver, { passive: true });
     window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     document.addEventListener('mouseleave', onMouseLeave);
+    document.addEventListener('mouseenter', onMouseEnter);
     animationFrameId = requestAnimationFrame(render);
 
     return () => {
+      document.body.style.cursor = '';
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseover', onMouseOver);
       window.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
       document.removeEventListener('mouseleave', onMouseLeave);
+      document.removeEventListener('mouseenter', onMouseEnter);
       cancelAnimationFrame(animationFrameId);
     };
   }, [isVisible]);
 
   return (
     <div
-      className={`pointer-events-none fixed inset-0 z-50 transition-opacity duration-300 hidden md:block ${
+      className={`pointer-events-none fixed inset-0 z-[9998] transition-opacity duration-300 hidden md:block ${
         isVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      {/* Center sharp dot */}
+      {/* Center sharp dot — hides when label mode is active */}
       <div
         ref={cursorDotRef}
-        className={`fixed top-0 left-0 w-2 h-2 -ml-1 -mt-1 rounded-full bg-amber-400 will-change-transform pointer-events-none transition-all duration-150 ${
-          cursorVariant === 'labeled' ? 'opacity-0 scale-0' : 'opacity-100 scale-100'
+        className={`fixed top-0 left-0 rounded-full bg-white will-change-transform pointer-events-none transition-all duration-200 ${
+          cursorVariant === 'labeled'
+            ? 'w-0 h-0 opacity-0'
+            : cursorVariant === 'hover' || cursorVariant === 'magnetic'
+            ? 'w-1.5 h-1.5 -ml-[3px] -mt-[3px] opacity-80 mix-blend-difference'
+            : 'w-2 h-2 -ml-1 -mt-1 opacity-100 mix-blend-difference'
         } ${isClicking ? 'scale-50' : ''}`}
       />
 
-      {/* Smooth outer follower badge / ring */}
+      {/* Smooth outer follower ring with context-aware states */}
       <div
         ref={cursorRingRef}
         className={`fixed top-0 left-0 will-change-transform pointer-events-none flex items-center justify-center transition-all duration-300 ease-out ${
           cursorVariant === 'labeled'
-            ? 'w-24 h-24 -ml-12 -mt-12 rounded-full bg-amber-500/95 text-black font-black shadow-[0_0_30px_rgba(228,168,83,0.6)] backdrop-blur-md scale-100'
+            ? 'w-20 h-20 -ml-10 -mt-10 rounded-full bg-[#e4a853] text-black shadow-[0_0_25px_rgba(228,168,83,0.5)]'
             : cursorVariant === 'magnetic'
-            ? 'w-16 h-16 -ml-8 -mt-8 rounded-full border-2 border-amber-400/80 bg-amber-400/10 scale-110 shadow-[0_0_20px_rgba(228,168,83,0.3)]'
+            ? 'w-14 h-14 -ml-7 -mt-7 rounded-full border border-[#e4a853]/60 bg-[#e4a853]/5 scale-110'
             : cursorVariant === 'hover'
-            ? 'w-14 h-14 -ml-7 -mt-7 rounded-full border border-white/60 bg-white/10 scale-105 backdrop-blur-[2px]'
-            : 'w-10 h-10 -ml-5 -mt-5 rounded-full border border-white/30 scale-100'
-        } ${isClicking ? 'scale-90' : ''}`}
+            ? 'w-12 h-12 -ml-6 -mt-6 rounded-full border border-white/40 bg-white/5 scale-105 mix-blend-difference'
+            : 'w-8 h-8 -ml-4 -mt-4 rounded-full border border-white/20'
+        } ${isClicking ? 'scale-75' : ''}`}
       >
         {cursorVariant === 'labeled' && cursorLabel && (
-          <span className="text-[11px] font-mono tracking-widest uppercase select-none animate-fadeIn">
+          <span className="text-[9px] font-mono font-bold tracking-[0.2em] uppercase select-none">
             {cursorLabel}
           </span>
         )}

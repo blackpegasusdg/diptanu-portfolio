@@ -183,10 +183,25 @@ export const DitheredPortraitCanvas: React.FC<DitheredPortraitCanvasProps> = ({
         // Sample texture
         vec4 originalColor = texture2D(uTexture, uv);
 
-        // Perceptual luminance calculation
-        float luma = dot(originalColor.rgb, vec3(0.299, 0.587, 0.114));
+        // STAGE 0: Full Colour → Monochrome Desaturation
+        // At p=0, show original colour. By p=0.15, fully monochrome.
+        float desatAmount = smoothstep(0.0, 0.18, p);
+        
+        // Subtle chromatic aberration during color→mono transition
+        float aberration = sin(desatAmount * 3.14159) * 0.002;
+        float rShift = texture2D(uTexture, uv + vec2(aberration, 0.0)).r;
+        float bShift = texture2D(uTexture, uv - vec2(aberration, 0.0)).b;
+        vec3 aberratedColor = vec3(rShift, originalColor.g, bShift);
+        vec3 colorWithAberration = mix(originalColor.rgb, aberratedColor, sin(desatAmount * 3.14159) * 0.6);
 
-        // STAGE 1 -> STAGE 2: Natural Tonality into High Contrast Monochrome
+        // Perceptual luminance calculation
+        float luma = dot(colorWithAberration, vec3(0.299, 0.587, 0.114));
+        
+        // Blend from colour to monochrome
+        vec3 monoColor = vec3(luma);
+        vec3 stageMixColor = mix(colorWithAberration, monoColor, desatAmount);
+
+        // STAGE 1 → STAGE 2: Natural Tonality into High Contrast Monochrome
         float contrastLuma = smoothstep(0.03, 0.97, luma);
         contrastLuma = pow(contrastLuma, 0.92);
 
@@ -208,7 +223,10 @@ export const DitheredPortraitCanvas: React.FC<DitheredPortraitCanvasProps> = ({
         // Color grading: deep dark obsidian shadows and crisp luminous print highlights
         vec3 darkTone = vec3(0.04, 0.04, 0.05);
         vec3 lightTone = mix(vec3(0.96, 0.96, 0.98), vec3(1.0, 0.92, 0.75), 0.12);
-        vec3 finalColor = mix(darkTone, lightTone, finalTone);
+        vec3 ditheredColor = mix(darkTone, lightTone, finalTone);
+        
+        // Blend from colour stage (Stage 0) to dithered monochrome (Stages 1-4)
+        vec3 finalColor = mix(stageMixColor, ditheredColor, desatAmount);
 
         // STAGE 5: Artistic Dissolve / Particle Erosion into obsidian background
         float erosionProgress = smoothstep(0.76, 1.0, p);

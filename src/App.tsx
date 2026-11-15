@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MouseProvider } from './hooks/useMousePosition';
 import { CustomCursor } from './components/common/CustomCursor';
 import { Preloader } from './components/common/Preloader';
 import { Navbar } from './components/layout/Navbar';
@@ -19,6 +20,11 @@ import { DitheredPortraitCanvas } from './components/common/DitheredPortraitCanv
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Check for reduced motion preference
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
@@ -26,14 +32,16 @@ export const App: React.FC = () => {
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
+
     // Initialize Lenis smooth scroll
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.4,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.8,
     });
 
     // Synchronize Lenis with GSAP ScrollTrigger
@@ -60,36 +68,40 @@ export const App: React.FC = () => {
       });
     }
 
-    // Dynamic background color shifts between sections
-    const sectionColors = [
-      { id: 'home', bg: '#070709' },
-      { id: 'about', bg: '#090a12' },
-      { id: 'skills', bg: '#080c16' },
-      { id: 'projects', bg: '#0d0d14' },
-      { id: 'learning', bg: '#0b0a16' },
-      { id: 'contact', bg: '#08080a' },
-    ];
+    // Smooth background color transitions scrubbed to scroll
+    if (mainRef.current) {
+      const sectionColors = [
+        { id: 'home', bg: '#070709' },
+        { id: 'about', bg: '#08091a' },
+        { id: 'skills', bg: '#070d18' },
+        { id: 'projects', bg: '#0c0c14' },
+        { id: 'learning', bg: '#0a0916' },
+        { id: 'contact', bg: '#060608' },
+      ];
 
-    sectionColors.forEach(({ id, bg }) => {
-      const el = document.getElementById(id);
-      if (el && mainRef.current) {
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 50%',
-          end: 'bottom 50%',
-          onEnter: () => {
-            if (mainRef.current) {
-              mainRef.current.style.backgroundColor = bg;
-            }
-          },
-          onEnterBack: () => {
-            if (mainRef.current) {
-              mainRef.current.style.backgroundColor = bg;
-            }
-          },
-        });
-      }
-    });
+      sectionColors.forEach(({ id, bg }) => {
+        const el = document.getElementById(id);
+        if (el && mainRef.current) {
+          ScrollTrigger.create({
+            trigger: el,
+            start: 'top 60%',
+            end: 'top 20%',
+            scrub: 0.6,
+            onUpdate: (self) => {
+              if (mainRef.current) {
+                const prevIdx = sectionColors.findIndex((s) => s.id === id) - 1;
+                const prevBg = prevIdx >= 0 ? sectionColors[prevIdx].bg : '#070709';
+                mainRef.current.style.backgroundColor = gsap.utils.interpolate(
+                  prevBg,
+                  bg,
+                  self.progress
+                ) as string;
+              }
+            },
+          });
+        }
+      });
+    }
 
     return () => {
       gsap.ticker.remove(tickerCallback);
@@ -107,52 +119,57 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div
-      ref={mainRef}
-      className="relative min-h-screen bg-[#070709] text-[#f4f4f5] selection:bg-[#27272a] selection:text-white transition-colors duration-700 ease-out"
-    >
-      {/* Precision Top Scroll Progress Bar */}
+    <MouseProvider>
       <div
-        ref={progressBarRef}
-        className="fixed top-0 left-0 right-0 h-[2.5px] bg-[#e4a853] z-50 origin-left scale-x-0 shadow-[0_0_10px_#e4a853]"
-      />
+        ref={mainRef}
+        className="relative min-h-screen bg-[#070709] text-[#f4f4f5] selection:bg-[#27272a] selection:text-white"
+      >
+        {/* Precision Top Scroll Progress Bar */}
+        <div
+          ref={progressBarRef}
+          className="fixed top-0 left-0 right-0 h-[2px] bg-[#e4a853] z-[60] origin-left scale-x-0 shadow-[0_0_10px_#e4a853]"
+        />
 
-      {/* Editorial subtle grid background */}
-      <div className="fixed inset-0 pointer-events-none bg-editorial-grid z-0 opacity-40" />
+        {/* Film grain noise overlay — KODE atmosphere */}
+        {!prefersReducedMotion && <div className="noise-grain" />}
 
-      {/* Scroll-Driven Black & White Dithered Portrait Background */}
-      <DitheredPortraitCanvas />
+        {/* Editorial subtle grid background */}
+        <div className="fixed inset-0 pointer-events-none bg-editorial-grid z-0 opacity-30" />
 
-      {/* Intro Preloader */}
-      {loading && <Preloader onComplete={() => setLoading(false)} />}
+        {/* Scroll-Driven Black & White Dithered Portrait Background */}
+        <DitheredPortraitCanvas />
 
-      {/* Desktop Magnetic Custom Cursor */}
-      <CustomCursor />
+        {/* Intro Preloader */}
+        {loading && <Preloader onComplete={() => setLoading(false)} />}
 
-      {/* Sticky Editorial Navigation */}
-      <Navbar onOpenResumeModal={() => setResumeModalOpen(true)} />
+        {/* Desktop Magnetic Custom Cursor */}
+        <CustomCursor />
 
-      {/* Main Content Sections */}
-      <main className="relative z-10 flex flex-col">
-        <Hero onOpenResumeModal={() => setResumeModalOpen(true)} />
-        <KineticMarquee items={marqueeKeywords} />
-        <About />
-        <Skills />
-        <Projects />
-        <Exploring />
-        <Education />
-        <Contact />
-      </main>
+        {/* Sticky Editorial Navigation */}
+        <Navbar onOpenResumeModal={() => setResumeModalOpen(true)} />
 
-      {/* Minimalist Editorial Footer */}
-      <Footer />
+        {/* Main Content Sections */}
+        <main className="relative z-10 flex flex-col">
+          <Hero onOpenResumeModal={() => setResumeModalOpen(true)} />
+          <KineticMarquee items={marqueeKeywords} />
+          <About />
+          <Skills />
+          <Projects />
+          <Exploring />
+          <Education />
+          <Contact />
+        </main>
 
-      {/* Interactive Resume View & Print Modal */}
-      <ResumeModal
-        isOpen={resumeModalOpen}
-        onClose={() => setResumeModalOpen(false)}
-      />
-    </div>
+        {/* Minimalist Editorial Footer */}
+        <Footer />
+
+        {/* Interactive Resume View & Print Modal */}
+        <ResumeModal
+          isOpen={resumeModalOpen}
+          onClose={() => setResumeModalOpen(false)}
+        />
+      </div>
+    </MouseProvider>
   );
 };
 

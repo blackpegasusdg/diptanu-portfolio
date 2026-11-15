@@ -1,9 +1,14 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SectionHeading } from '../common/SectionHeading';
 import { exploringData } from '../../data/portfolioData';
 import { Sparkles, BrainCircuit, Network, BookOpen, Binary } from 'lucide-react';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export const Exploring: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [cardGlares, setCardGlares] = useState<{ [key: string]: { x: number; y: number; opacity: number } }>({});
 
   const getIcon = (id: string) => {
@@ -51,8 +56,34 @@ export const Exploring: React.FC = () => {
     }));
   };
 
+  // Alternating parallax entrance
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      const cards = sectionRef.current?.querySelectorAll('.explore-card');
+      if (cards && cards.length > 0) {
+        cards.forEach((card, i) => {
+          gsap.from(card, {
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 90%',
+              toggleActions: 'play none none reverse',
+            },
+            x: i % 2 === 0 ? -50 : 50,
+            y: 40,
+            opacity: 0,
+            duration: 0.8,
+            delay: i * 0.08,
+            ease: 'power3.out',
+          });
+        });
+      }
+    }, sectionRef);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section id="learning" className="py-24 md:py-36 px-6 md:px-12 max-w-7xl mx-auto border-t border-[#222227]/60">
+    <section id="learning" ref={sectionRef} className="py-24 md:py-36 px-6 md:px-12 max-w-7xl mx-auto border-t border-white/5">
       <SectionHeading
         index="04"
         tagline="Continuous Horizon"
@@ -70,7 +101,7 @@ export const Exploring: React.FC = () => {
               data-cursor-label="STUDY"
               onMouseMove={(e) => handleCardMouseMove(e, item.id)}
               onMouseLeave={(e) => handleCardMouseLeave(e, item.id)}
-              className="relative overflow-hidden group p-8 rounded-3xl bg-[#111114] border border-[#222227] hover:border-white/30 hover:bg-[#141418] transition-all duration-200 flex flex-col justify-between cursor-pointer will-change-transform"
+              className="explore-card relative overflow-hidden group p-8 rounded-3xl bg-[#111114] border border-[#222227] hover:border-white/30 hover:bg-[#141418] transition-all duration-200 flex flex-col justify-between cursor-pointer will-change-transform"
             >
               {/* Dynamic Specular Light Glare */}
               <div

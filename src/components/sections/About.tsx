@@ -1,4 +1,4 @@
-﻿import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SectionHeading } from '../common/SectionHeading';
@@ -60,7 +60,7 @@ export const About: React.FC = () => {
       if (words && words.length > 0) {
         gsap.fromTo(
           words,
-          { opacity: 0.2, y: 3 },
+          { opacity: 0.12, y: 3 },
           {
             scrollTrigger: {
               trigger: manifestoRef.current,
@@ -74,6 +74,26 @@ export const About: React.FC = () => {
             ease: 'none',
           }
         );
+      }
+
+      // Staggered pillar entrance from alternating sides
+      const pillars = sectionRef.current?.querySelectorAll('.pillar-card');
+      if (pillars && pillars.length > 0) {
+        pillars.forEach((pillar, i) => {
+          gsap.from(pillar, {
+            scrollTrigger: {
+              trigger: pillar,
+              start: 'top 88%',
+              toggleActions: 'play none none reverse',
+            },
+            x: i % 2 === 0 ? 60 : -60,
+            y: 30,
+            opacity: 0,
+            duration: 0.8,
+            delay: i * 0.1,
+            ease: 'power3.out',
+          });
+        });
       }
     }, sectionRef);
 
@@ -198,7 +218,7 @@ export const About: React.FC = () => {
           <div
             onClick={() => setExpandedPillar(expandedPillar === 'alg' ? null : 'alg')}
             data-cursor-label="EXPAND"
-            className={`p-6 sm:p-8 rounded-2xl bg-[#111114] border transition-all duration-300 cursor-pointer active:scale-[0.99] ${
+            className={`pillar-card p-6 sm:p-8 rounded-2xl bg-[#111114] border transition-all duration-300 cursor-pointer active:scale-[0.99] ${
               expandedPillar === 'alg'
                 ? 'border-[#e4a853] bg-[#141418] shadow-[0_0_25px_rgba(228,168,83,0.15)]'
                 : 'border-[#222227] hover:border-[#383842]'
@@ -232,7 +252,7 @@ export const About: React.FC = () => {
           <div
             onClick={() => setExpandedPillar(expandedPillar === 'gnn' ? null : 'gnn')}
             data-cursor-label="EXPAND"
-            className={`p-6 sm:p-8 rounded-2xl bg-[#111114] border transition-all duration-300 cursor-pointer active:scale-[0.99] ${
+            className={`pillar-card p-6 sm:p-8 rounded-2xl bg-[#111114] border transition-all duration-300 cursor-pointer active:scale-[0.99] ${
               expandedPillar === 'gnn'
                 ? 'border-sky-400 bg-[#141418] shadow-[0_0_25px_rgba(56,189,248,0.15)]'
                 : 'border-[#222227] hover:border-[#383842]'
@@ -266,7 +286,7 @@ export const About: React.FC = () => {
           <div
             onClick={() => setExpandedPillar(expandedPillar === 'sys' ? null : 'sys')}
             data-cursor-label="EXPAND"
-            className={`p-6 sm:p-8 rounded-2xl bg-[#111114] border transition-all duration-300 cursor-pointer active:scale-[0.99] ${
+            className={`pillar-card p-6 sm:p-8 rounded-2xl bg-[#111114] border transition-all duration-300 cursor-pointer active:scale-[0.99] ${
               expandedPillar === 'sys'
                 ? 'border-emerald-400 bg-[#141418] shadow-[0_0_25px_rgba(52,211,153,0.15)]'
                 : 'border-[#222227] hover:border-[#383842]'

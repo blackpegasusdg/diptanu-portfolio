@@ -1,10 +1,16 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { personalData } from '../../data/portfolioData';
 import { ArrowUp } from 'lucide-react';
 import { GithubIcon, InstagramIcon, LetterboxdIcon } from '../common/BrandIcons';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export const Footer: React.FC = () => {
   const [time, setTime] = useState('');
+  const footerRef = useRef<HTMLElement>(null);
+  const bigTextRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const updateTime = () => {
@@ -24,16 +30,64 @@ export const Footer: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Scroll-linked reveal for large footer text
+  useEffect(() => {
+    if (!footerRef.current || !bigTextRef.current) return;
+
+    const ctx = gsap.context(() => {
+      const chars = bigTextRef.current?.querySelectorAll('.footer-char');
+      if (chars && chars.length > 0) {
+        gsap.from(chars, {
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: 'top 80%',
+            end: 'top 30%',
+            scrub: 0.6,
+          },
+          y: 80,
+          opacity: 0,
+          rotationX: 45,
+          stagger: 0.03,
+          ease: 'power3.out',
+        });
+      }
+    }, footerRef);
+
+    return () => ctx.revert();
+  }, []);
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const renderChars = (text: string) =>
+    text.split('').map((char, i) => (
+      <span
+        key={`fc-${i}`}
+        className="footer-char inline-block"
+        style={{ willChange: 'transform, opacity' }}
+      >
+        {char === ' ' ? '\u00A0' : char}
+      </span>
+    ));
+
   return (
-    <footer className="border-t border-[#222227] bg-[#070709] text-[#a1a1aa] py-16 md:py-20">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+    <footer ref={footerRef} className="relative bg-[#070709] text-[#a1a1aa] overflow-hidden">
+      {/* Large Display Text — Connected visual identity */}
+      <div className="border-t border-white/5 pt-20 pb-12 px-6 md:px-12 max-w-7xl mx-auto">
+        <div ref={bigTextRef} className="mb-16">
+          <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-white/20 mb-4">
+            Let's build something
+          </p>
+          <h2 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-editorial-serif text-white leading-[0.9] tracking-tight">
+            <span className="block italic">{renderChars('Together')}</span>
+          </h2>
+        </div>
+
+        {/* Content grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-16 border-b border-white/5">
           {/* Brand info */}
-          <div className="md:col-span-5 flex flex-col justify-between">
+          <div className="md:col-span-4 flex flex-col justify-between">
             <div>
               <span className="text-xl font-editorial-serif tracking-tight text-white italic">
                 {personalData.name}
@@ -44,38 +98,42 @@ export const Footer: React.FC = () => {
             </div>
             <div className="mt-8 flex items-center gap-3 text-xs text-[#71717a]">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>India (IST): <strong className="text-[#f4f4f5] font-mono">{time || '07:30 PM'}</strong></span>
+              <span>India (IST): <strong className="text-[#f4f4f5] font-mono tabular-nums">{time || '07:30 PM'}</strong></span>
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Quick Links with bracket hover */}
           <div className="md:col-span-3">
-            <h4 className="text-xs uppercase tracking-widest text-[#71717a] mb-5 font-editorial-display">
+            <h4 className="text-[10px] uppercase tracking-[0.3em] text-white/25 mb-5 font-mono">
               Index
             </h4>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <a href="#about" data-cursor="magnetic" data-cursor-label="ABOUT" className="hover:text-white transition-colors">About Background</a>
-              </li>
-              <li>
-                <a href="#skills" data-cursor="magnetic" data-cursor-label="SKILLS" className="hover:text-white transition-colors">Technical Stack</a>
-              </li>
-              <li>
-                <a href="#projects" data-cursor="magnetic" data-cursor-label="WORKS" className="hover:text-white transition-colors">Featured Projects</a>
-              </li>
-              <li>
-                <a href="#learning" data-cursor="magnetic" data-cursor-label="STUDY" className="hover:text-white transition-colors">Currently Exploring</a>
-              </li>
-              <li>
-                <a href="#contact" data-cursor="magnetic" data-cursor-label="TALK" className="hover:text-white transition-colors">Get In Touch</a>
-              </li>
+            <ul className="space-y-3 text-sm">
+              {[
+                { label: 'About', href: '#about' },
+                { label: 'Skills', href: '#skills' },
+                { label: 'Projects', href: '#projects' },
+                { label: 'Exploring', href: '#learning' },
+                { label: 'Contact', href: '#contact' },
+              ].map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    data-cursor="magnetic"
+                    className="bracket-hover text-[#a1a1aa] hover:text-white transition-colors"
+                  >
+                    <span className="bracket bracket-left text-white/20">[</span>
+                    <span>{link.label}</span>
+                    <span className="bracket bracket-right text-white/20">]</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Social Presence */}
-          <div className="md:col-span-4">
-            <h4 className="text-xs uppercase tracking-widest text-[#71717a] mb-5 font-editorial-display">
-              Online Profiles
+          {/* Social */}
+          <div className="md:col-span-5">
+            <h4 className="text-[10px] uppercase tracking-[0.3em] text-white/25 mb-5 font-mono">
+              Online
             </h4>
             <div className="flex flex-col gap-3">
               <a
@@ -84,7 +142,7 @@ export const Footer: React.FC = () => {
                 rel="noreferrer"
                 data-cursor="magnetic"
                 data-cursor-label="GITHUB"
-                className="group flex items-center justify-between p-3 rounded-lg bg-[#111114] border border-[#222227] hover:border-white/50 transition-all hover:scale-[1.01] text-sm text-[#f4f4f5]"
+                className="group flex items-center justify-between p-3 border border-white/5 hover:border-white/20 transition-all text-sm text-[#f4f4f5]"
               >
                 <span className="flex items-center gap-3">
                   <GithubIcon className="w-4 h-4 text-[#a1a1aa] group-hover:text-white transition-colors" />
@@ -92,14 +150,13 @@ export const Footer: React.FC = () => {
                 </span>
                 <span className="text-xs text-[#71717a] group-hover:text-white font-mono">@blackpegasusdg</span>
               </a>
-
               <a
                 href={personalData.socials.letterboxd}
                 target="_blank"
                 rel="noreferrer"
                 data-cursor="magnetic"
                 data-cursor-label="MOVIES"
-                className="group flex items-center justify-between p-3 rounded-lg bg-[#111114] border border-[#222227] hover:border-[#00e054]/50 transition-all hover:scale-[1.01] text-sm text-[#f4f4f5]"
+                className="group flex items-center justify-between p-3 border border-white/5 hover:border-[#00e054]/30 transition-all text-sm text-[#f4f4f5]"
               >
                 <span className="flex items-center gap-3">
                   <LetterboxdIcon className="w-4 h-4" />
@@ -107,14 +164,13 @@ export const Footer: React.FC = () => {
                 </span>
                 <span className="text-xs text-[#71717a] group-hover:text-white font-mono">@blackpegasusdg</span>
               </a>
-
               <a
                 href={personalData.socials.instagram}
                 target="_blank"
                 rel="noreferrer"
                 data-cursor="magnetic"
                 data-cursor-label="INSTA"
-                className="group flex items-center justify-between p-3 rounded-lg bg-[#111114] border border-[#222227] hover:border-[#e1306c]/50 transition-all hover:scale-[1.01] text-sm text-[#f4f4f5]"
+                className="group flex items-center justify-between p-3 border border-white/5 hover:border-[#e1306c]/30 transition-all text-sm text-[#f4f4f5]"
               >
                 <span className="flex items-center gap-3">
                   <InstagramIcon className="w-4 h-4 text-[#a1a1aa] group-hover:text-[#e1306c] transition-colors" />
@@ -133,10 +189,14 @@ export const Footer: React.FC = () => {
             onClick={scrollToTop}
             data-cursor="magnetic"
             data-cursor-label="TOP"
-            className="flex items-center gap-2 text-white hover:text-amber-400 transition-colors group cursor-pointer"
+            className="bracket-hover text-white/60 hover:text-white transition-colors group cursor-pointer"
           >
-            <span>Back to top</span>
-            <ArrowUp className="w-4 h-4 group-hover:-translate-y-1 transition-transform" />
+            <span className="bracket bracket-left text-white/20">[</span>
+            <span className="flex items-center gap-1.5">
+              <span>Back to top</span>
+              <ArrowUp className="w-3.5 h-3.5 group-hover:-translate-y-1 transition-transform" />
+            </span>
+            <span className="bracket bracket-right text-white/20">]</span>
           </button>
         </div>
       </div>

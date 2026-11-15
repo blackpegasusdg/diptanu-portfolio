@@ -1,10 +1,15 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SectionHeading } from '../common/SectionHeading';
 import { personalData } from '../../data/portfolioData';
 import { Copy, Check, Send } from 'lucide-react';
 import { GithubIcon, InstagramIcon, LetterboxdIcon } from '../common/BrandIcons';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export const Contact: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -44,8 +49,49 @@ export const Contact: React.FC = () => {
     }
   };
 
+  // Scroll-linked entrance animations
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    const ctx = gsap.context(() => {
+      // Large "LET'S CONNECT" text entrance
+      const bigText = sectionRef.current?.querySelector('.contact-big-text');
+      if (bigText) {
+        gsap.from(bigText, {
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 80%',
+            toggleActions: 'play none none reverse',
+          },
+          y: 60,
+          opacity: 0,
+          scale: 0.9,
+          duration: 1,
+          ease: 'power3.out',
+        });
+      }
+
+      // Form fields stagger
+      const fields = sectionRef.current?.querySelectorAll('.contact-field');
+      if (fields && fields.length > 0) {
+        gsap.from(fields, {
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 60%',
+            toggleActions: 'play none none reverse',
+          },
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.1,
+          ease: 'power3.out',
+        });
+      }
+    }, sectionRef);
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <section id="contact" className="py-24 md:py-36 px-6 md:px-12 max-w-7xl mx-auto border-t border-[#222227]/60">
+    <section id="contact" ref={sectionRef} className="py-24 md:py-36 px-6 md:px-12 max-w-7xl mx-auto border-t border-white/5">
       <SectionHeading
         index="06"
         tagline="Initiate Contact"
